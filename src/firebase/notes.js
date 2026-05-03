@@ -9,45 +9,69 @@ import {
   serverTimestamp,
   where,
 } from 'firebase/firestore'
-import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage'
-import { db, firebaseEnvReady, storage } from './config'
+import { db, firebaseEnvReady } from './config'
+import { supabase, supabaseEnvReady } from '../supabase/client'
+
+const SUPABASE_BUCKET = import.meta.env.VITE_SUPABASE_BUCKET || 'notes'
 
 function ensureFirebaseReady() {
-  if (!firebaseEnvReady || !db || !storage) {
+  if (!firebaseEnvReady || !db) {
     throw new Error('Firebase is not configured. Add your environment variables to continue.')
   }
 }
 
-function buildStoragePath(fileName, userId) {
+function ensureSupabaseReady() {
+  if (!supabaseEnvReady || !supabase) {
+    throw new Error('Supabase is not configured. Add your Supabase environment variables to continue.')
+  }
+}
+
+function buildFilePath(fileName, userId) {
   const safeName = fileName.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9.-]/g, '')
-  return `notes/${userId}/${Date.now()}-${safeName}`
+  return `${userId}/${Date.now()}-${safeName}`
 }
 
 export async function uploadNote({ file, formData, currentUser }) {
   ensureFirebaseReady()
-  const storagePath = buildStoragePath(file.name, currentUser.uid)
-  const storageRef = ref(storage, storagePath)
+  ensureSupabaseReady()
 
-  await uploadBytes(storageRef, file)
-  const downloadURL = await getDownloadURL(storageRef)
+  const filePath = buildFilePath(file.name, currentUser.uid)
 
-  return addDoc(collection(db, 'notes'), {
-    title: formData.title.trim(),
-    subject: formData.subject.trim(),
-    semester: formData.semester,
-    department: formData.department,
-    description: formData.description.trim(),
-    downloadURL,
-    storagePath,
-    fileName: file.name,
-    fileType: file.type || 'application/octet-stream',
-    fileExtension: file.name.split('.').pop()?.toUpperCase() || 'FILE',
-    fileSize: file.size,
-    uploaderId: currentUser.uid,
-    uploaderName: currentUser.displayName || 'Student',
-    uploaderEmail: currentUser.email,
-    createdAt: serverTimestamp(),
+  const { error: uploadError } = await supabase.storage.from(SUPABASE_BUCKET).upload(filePath, file, {
+    cacheControl: '3600',
+    contentType: file.type || 'application/octet-stream',
+    upsert: false,
   })
+
+  if (uploadError) {
+    throw uploadError
+  }
+
+  const { data: publicUrlData } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(filePath)
+
+  try {
+    return await addDoc(collection(db, 'notes'), {
+      title: formData.title.trim(),
+      subject: formData.subject.trim(),
+      semester: formData.semester,
+      department: formData.department,
+      description: formData.description.trim(),
+      downloadURL: publicUrlData.publicUrl,
+      storagePath: filePath,
+      bucket: SUPABASE_BUCKET,
+      fileName: file.name,
+      fileType: file.type || 'application/octet-stream',
+      fileExtension: file.name.split('.').pop()?.toUpperCase() || 'FILE',
+      fileSize: file.size,
+      uploaderId: currentUser.uid,
+      uploaderName: currentUser.displayName || 'Student',
+      uploaderEmail: currentUser.email,
+      createdAt: serverTimestamp(),
+    })
+  } catch (firestoreError) {
+    await supabase.storage.from(SUPABASE_BUCKET).remove([filePath])
+    throw firestoreError
+  }
 }
 
 export function subscribeToNotes(callback, onError) {
@@ -91,6 +115,15 @@ export function subscribeToUserNotes(userId, callback, onError) {
 
 export async function deleteNote(note) {
   ensureFirebaseReady()
-  await deleteObject(ref(storage, note.storagePath))
+  ensureSupabaseReady()
+
+  const { error: deleteError } = await supabase.storage
+    .from(note.bucket || SUPABASE_BUCKET)
+    .remove([note.storagePath])
+
+  if (deleteError) {
+    throw deleteError
+  }
+
   await deleteDoc(doc(db, 'notes', note.id))
 }

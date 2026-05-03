@@ -20,7 +20,7 @@ function MyUploadsPage() {
         setLoading(false)
       },
       () => {
-        setError('Unable to load your uploads. Check Firestore indexes and permissions.')
+        setError('Unable to load your uploads. Check Firestore rules and your Supabase setup.')
         setLoading(false)
       },
     )
@@ -36,8 +36,12 @@ function MyUploadsPage() {
       setDeletingId(note.id)
       setError('')
       await deleteNote(note)
-    } catch {
-      setError('Delete failed. Please verify Storage and Firestore permissions.')
+      setNotes((currentNotes) => currentNotes.filter((currentNote) => currentNote.id !== note.id))
+    } catch (deleteError) {
+      const errorCode = deleteError?.code ? `${deleteError.code}: ` : ''
+      const errorMessage =
+        deleteError?.message || 'Please verify Firestore rules and your Supabase setup.'
+      setError(`Delete failed. ${errorCode}${errorMessage}`)
     } finally {
       setDeletingId('')
     }

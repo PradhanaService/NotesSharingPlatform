@@ -66,8 +66,8 @@ function LoginPage() {
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {[
               'Secure login with Firebase Authentication',
-              'Realtime notes feed from Firestore',
-              'Fast file delivery through Firebase Storage',
+              'Firestore metadata with Supabase file storage',
+              'Fast file delivery through Supabase Storage',
             ].map((item) => (
               <div key={item} className="rounded-3xl bg-slate-50 p-5 text-sm font-medium text-slate-600">
                 {item}

@@ -55,8 +55,11 @@ function UploadPage() {
       if (fileInput) {
         fileInput.value = ''
       }
-    } catch {
-      setError('Upload failed. Please verify your Firebase Storage and Firestore rules.')
+    } catch (uploadError) {
+      const errorCode = uploadError?.code ? `${uploadError.code}: ` : ''
+      const errorMessage =
+        uploadError?.message || 'Please verify your Firestore rules and Supabase configuration.'
+      setError(`Upload failed. ${errorCode}${errorMessage}`)
     } finally {
       setLoading(false)
     }
@@ -71,7 +74,7 @@ function UploadPage() {
         <h1 className="mt-3 text-4xl font-extrabold text-slate-900">Add a new note to the library</h1>
         <p className="mt-3 max-w-3xl text-lg leading-8 text-slate-500">
           Share clean and useful notes so your classmates can prepare faster. Every upload stores
-          the file in Firebase Storage and metadata in Firestore.
+          the file in Supabase Storage and metadata in Firebase Firestore.
         </p>
       </section>
 

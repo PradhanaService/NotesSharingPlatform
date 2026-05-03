@@ -105,9 +105,9 @@ function DashboardPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             {[
-              { title: 'Realtime Library', body: 'Latest uploads appear instantly from Firestore.' },
+              { title: 'Cloud Library', body: 'Latest uploads are indexed in Firestore and stored as files in Supabase.' },
               { title: 'Secure Access', body: 'Only authenticated students can access protected pages.' },
-              { title: 'Cloud Files', body: 'Notes are stored safely in Firebase Storage.' },
+              { title: 'Cloud Files', body: 'Notes are stored safely in Supabase Storage.' },
               { title: 'Ready for Hosting', body: 'Deploy the same frontend directly to Firebase Hosting.' },
             ].map((item) => (
               <div key={item.title} className="rounded-3xl bg-slate-50 p-5">

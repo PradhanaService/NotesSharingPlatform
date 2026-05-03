@@ -9,22 +9,28 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
+  const [authLoading, setAuthLoading] = useState(firebaseEnvReady && Boolean(auth))
   const navigate = useNavigate()
 
   useEffect(() => {
     if (!firebaseEnvReady || !auth) {
-      setCurrentUser(null)
-      setAuthLoading(false)
       return () => {}
     }
 
+    const timeoutId = window.setTimeout(() => {
+      setAuthLoading(false)
+    }, 4000)
+
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      window.clearTimeout(timeoutId)
       setCurrentUser(user)
       setAuthLoading(false)
     })
 
-    return unsubscribe
+    return () => {
+      window.clearTimeout(timeoutId)
+      unsubscribe()
+    }
   }, [])
 
   const value = {

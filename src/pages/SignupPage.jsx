@@ -135,11 +135,11 @@ function SignupPage() {
               Built for college review
             </p>
             <h2 className="mt-4 text-5xl font-extrabold leading-tight">
-              Clean architecture. Firebase only. Easy to explain.
+              Clean architecture. Free-tier friendly. Easy to explain.
             </h2>
             <p className="mt-5 max-w-2xl text-lg text-white/90">
-              Authentication handles access, Firestore stores note metadata, Storage saves the
-              files, and Hosting deploys the full frontend.
+              Authentication handles access, Firestore stores metadata, Supabase stores files, and
+              Hosting deploys the full frontend.
             </p>
           </div>
 
